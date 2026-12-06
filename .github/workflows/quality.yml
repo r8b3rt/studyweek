@@ -1,0 +1,33 @@
+name: Quality CI
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+
+jobs:
+  lint:
+    name: Ruff · статический анализ
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Установить Ruff фиксированной версии
+        run: python -m pip install ruff==0.11.13
+      - name: Проверить импорты, неопределённые имена и типичные ошибки
+        run: python -m ruff check --output-format=github .
+  tests:
+    name: unittest · расчёт, ограничения, экспорт
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Проверить правила, граничные случаи и офлайн-запуск CLI
+        run: python -m unittest discover -s tests -v

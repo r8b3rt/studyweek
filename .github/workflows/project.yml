@@ -1,0 +1,41 @@
+name: Project CI
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+
+jobs:
+  generate:
+    name: Построить отчёт из CSV
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m studyweek examples/week.csv --start 2026-12-07
+      - uses: actions/upload-artifact@v4
+        with:
+          name: studyweek-report
+          path: dist/index.html
+          if-no-files-found: error
+          retention-days: 90
+  verify:
+    name: Скачать и проверить результат
+    needs: generate
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        with:
+          name: studyweek-report
+          path: verified
+      - name: Сверить сроки, лимиты и итоги; вывести таблицу в Summary
+        run: python scripts/verify_report.py verified/index.html
